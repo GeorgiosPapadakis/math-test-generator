@@ -3,7 +3,7 @@
 Status: approved by Giorgos on 2026-11-07. Stage 5 (implementation) is open.
 Prefix: `MT`. Method: tracer bullets, one worker at a time, strictly linear.
 
-## 0. Paths and rules for every worker
+## 0. Paths, worker cycle and rules
 
 These paths override the folder instructions for this repo.
 
@@ -12,22 +12,58 @@ These paths override the folder instructions for this repo.
 | This plan | `.agents/PLAN.md` |
 | Knowledge graph | `.agents/graph.md` |
 | Worker reports | `.agents/reports/<ID>-report.md` |
+| Worker handoffs | `.agents/handoffs/<ID>-handoff.md`: local only, git-ignored, never committed |
 | Scope (Stage 2) | `docs/scope.md` |
 | Architecture (Stage 3) | `docs/architecture.md` |
 | ADRs | `docs/adr/` |
 
-Worker rules:
-1. Read this plan, then the `graph.md` nodes tagged with your milestone and its dependencies, then the architecture sections your milestone names.
-2. Stay inside your milestone. Build backend first, then API and UI, with tests alongside.
-3. Do not change a frozen interface (architecture section 4), the architecture, the scope, or your verification check. Stop and escalate instead.
-4. If the work passes 1.5x the estimate, stop and escalate.
-5. Never commit Τράπεζα Θεμάτων text (ADR-0003).
-6. Write only your report file. Never tick a checkbox. Never edit `.agents/PLAN.md` or `.agents/graph.md`.
-7. Your report has six fields: milestone ID, what was done, verification evidence (commands and their output), deviations, escalations and open questions, files changed.
+ID note: `D<n>` in this plan and in `docs/` means the graph node `MT-D<n>`.
+
+### 0.1 Worker cycle (MT-D25)
+
+Workers are chats with a sandbox. They never push. Giorgos audits, tests, commits and opens the PR.
+
+1. **Start (Giorgos).** From an up-to-date `main`, Giorgos runs `git archive --format=zip -o mt-<sha>.zip HEAD`. He opens a new worker chat and uploads the zip plus the previous worker's handoff file (not in the zip, because handoffs are git-ignored), then pastes the prompt written by the Master.
+2. **Read (worker).** Unzip. Read the full file tree. Read every file in `src/`, `tests/`, `worker/`, `templates/`, `infra/` and `.agents/`. Skip lockfiles and fixture bodies. Then read the architecture sections, ADRs and graph nodes that the milestone names, plus the previous handoff file that Giorgos uploaded.
+3. **Worker plan (worker), then STOP.** Write a numbered step plan: each step names the files it touches and its check (`<step> → verify: <check>`). List assumptions and open questions. Wait for Giorgos's approval. Do not write code before approval.
+4. **Build (worker).** `git init` the unzipped tree and commit it as the baseline. Implement the approved plan, staying inside the milestone. Giorgos's machine executes the code: the worker may run quick checks in its sandbox, but the evidence always comes from Giorgos's machine and CI.
+5. **Deliver (worker).**
+   - `<ID>.patch`: `git diff --binary` against the baseline, applying cleanly to `main` at `<sha>`.
+   - `<ID>-verify.md`: the exact commands Giorgos runs locally (setup, lint, types, tests, Compose), in order, with the expected result for each.
+   - A short summary of the patch: files, purpose, anything risky to audit first.
+6. **Audit and test (Giorgos).** Create the branch, run `git apply --check` then `git apply`, read the diff, run the verify commands, and paste the outputs back to the worker. If a check fails, the worker fixes it and sends a new patch.
+7. **Report and handoff (worker).** With Giorgos's real outputs, the worker writes `.agents/reports/<ID>-report.md` (section 0.3, committed) and `<ID>-handoff.md` (section 0.4, local only), both delivered as files. Giorgos saves the handoff in `.agents/handoffs/`, which git ignores.
+8. **PR (Giorgos).** Giorgos commits with conventional commits, adds the report (not the handoff), pushes the branch, and opens the PR. CI must be green.
+9. **Verify (Master).** Giorgos brings the report, the handoff and the PR link to the Master chat. The Master checks the evidence against the milestone's Verify line, updates `PLAN.md` and `graph.md`, and writes the next handoff prompt. Giorgos adds the Master's two files to the same PR, then squash-merges it.
+
+### 0.2 Worker rules
+
+1. Stay inside your milestone. Build backend first, then API and UI, with tests alongside.
+2. Do not change a frozen interface (architecture section 4), the architecture, the scope, or your verification check. Stop and escalate instead.
+3. If the work passes 1.5x the estimate, stop and escalate.
+4. Never add Τράπεζα Θεμάτων text (ADR-0003).
+5. Never edit `.agents/PLAN.md` or `.agents/graph.md`. Never tick a checkbox. Under `.agents/`, write only your report. The handoff is a separate file that is never committed.
+6. Follow the `/coding` skill. Never claim a check passed unless its output is in the report.
+7. Git conventions (MT-D24): branch `feat/<id-lowercase>-<short-name>`; conventional-commit messages; one PR per milestone; squash merge only.
+
+### 0.3 Report (six sections)
+
+1. Milestone ID
+2. What was done, plus the approved worker plan as an appendix with each step marked done or changed
+3. Verification evidence: every command from the milestone's Verify line with its real output from Giorgos's machine, plus the green CI run link
+4. Deviations from `PLAN.md` and from the worker plan
+5. Escalations and open questions
+6. Files changed
+
+### 0.4 Handoff (for the next worker; local only, never committed)
+
+1. State of the repo after this milestone: what exists and what works.
+2. How to run it locally: the minimal commands.
+3. Interfaces and conventions the next worker must follow (names, folders, test patterns).
+4. Known issues, workarounds and sandbox limits met.
+5. What the next milestone should read first.
 
 A milestone starts only after the previous one is ticked by the Master.
-
-ID note: `D<n>` in this plan and in `docs/` means the graph node `MT-D<n>`.
 
 ## 1. Current milestone
 
@@ -196,4 +232,7 @@ Do each task in a week when its milestone is not running, so the weekly budget h
 - 2026-11-07: Stages 2 and 3 confirmed. Stage 4 draft written.
 - 2026-11-07: PLAN approved. `graph.md` created. Stage 5 open. Current: MT-S1 (Giorgos).
 - 2026-11-08: MT-S1 verified by the Master. Evidence: a direct push to `main` was rejected with `GH013: Repository rule violations` (ruleset `main rule`, active, no bypass, PR required, force pushes blocked). Repo is public. Commits use the GitHub noreply email. MT-M1 is active.
+- 2026-11-08: Worker cycle changed to chats with zip, worker plan, patch, local verification and handoff (MT-D25). Git flow: trunk-based, squash merge only (MT-D24). License: all rights reserved (MT-D23). Handoffs are local only and git-ignored.
+- 2026-11-15: Project parked by Giorgos for Voice Split, before MT-M1 started.
+- 2026-12-04: Project resumed; Voice Split parked. MT-M1 is active.
 - 2026-11-08: Follow-up for Giorgos after MT-M1's first green CI run: add "Require status checks to pass" with the CI job to the `main rule` ruleset.
