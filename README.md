@@ -1,5 +1,7 @@
 # Math Test Generator
 
+[![CI](https://github.com/GeorgiosPapadakis/math-test-generator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GeorgiosPapadakis/math-test-generator/actions/workflows/ci.yml)
+
 A web platform that builds practice math exams for Greek lyceum teachers, as LaTeX and PDF, from structured exercise banks. First scope: Α΄ Λυκείου, Άλγεβρα.
 
 > Status: in development. See `.agents/PLAN.md` for the current milestone.
@@ -19,7 +21,21 @@ This repository contains no Τράπεζα Θεμάτων text. A self-hoster im
 - Decisions: `docs/adr/`
 - Plan and knowledge graph (agent coordination): `.agents/`
 
-Setup, usage and results sections arrive with the milestones that produce them.
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/) and Docker with Compose.
+
+```bash
+uv sync                                                    # Python 3.13 and dependencies
+uv run pre-commit install                                  # ruff, mypy, license check on commit
+docker compose -f infra/compose/compose.yaml up -d --wait  # postgres and seaweedfs
+uv run pytest                                              # tests
+```
+
+Checks that CI runs: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`,
+`uv run mt check-licenses`, and `uv run pytest --cov=mt --cov-fail-under=90`.
+
+Usage and results sections arrive with the milestones that produce them.
 
 ## License
 
