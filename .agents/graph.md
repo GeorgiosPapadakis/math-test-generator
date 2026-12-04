@@ -476,6 +476,33 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - verified_by: Giorgos
 - notes: `domain`, `selector` and `builder` import no I/O module. Enforced by a check in CI from MT-M1.
 
+### MT-D23 — License: all rights reserved
+- type: decision
+- status: settled
+- tags: [all]
+- depends_on: none
+- produced_by: Giorgos
+- verified_by: Master
+- notes: Source-available, all rights reserved. No open-source license. Use or redistribution needs written permission. GitHub users may still view and fork under the GitHub Terms of Service. Do not add license headers that grant rights.
+
+### MT-D24 — Trunk-based git flow
+- type: decision
+- status: settled
+- tags: [all]
+- depends_on: none
+- produced_by: Master
+- verified_by: Giorgos
+- notes: Protected `main`; one short branch and one PR per milestone (`feat/<id-lowercase>-<short-name>`); conventional commits; squash merge only; linear history; GitHub Actions job named `ci`, made a required check after MT-M1; a release tag when each tracer bullet closes (`v0.1.0` at TB-1). No `develop` or `staging` branches; staging, if ever needed, is a deploy environment.
+
+### MT-D25 — Worker cycle: chat, zip, plan, patch, handoff
+- type: decision
+- status: settled
+- tags: [all]
+- depends_on: MT-D24
+- produced_by: Giorgos
+- verified_by: Master
+- notes: Workers are chats. Giorgos gives a `git archive` zip of `main` plus the Master's handoff prompt. Giorgos also uploads the previous handoff file. The worker reads the codebase, writes a worker plan and waits for approval, then delivers a patch, verify commands, a report and a handoff. Giorgos audits, runs the code on his machine, commits and opens the PR. Reports are committed; handoffs stay local in the git-ignored `.agents/handoffs/`. Evidence comes from Giorgos's machine and CI, never from the worker sandbox. Full cycle: PLAN.md section 0.1.
+
 ---
 
 ## 3. Artifacts

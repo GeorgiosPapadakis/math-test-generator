@@ -53,3 +53,6 @@ mlartifacts/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Worker handoffs: local only (MT-D25)
+/.agents/handoffs/
