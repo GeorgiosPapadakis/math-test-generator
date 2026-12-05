@@ -33,21 +33,21 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 
 ### MT-M1 — Repo skeleton, domain and CI
 - type: milestone
-- status: active
+- status: done
 - tags: [MT-M1]
 - depends_on: MT-S1
 - produced_by: worker
 - verified_by: Master
-- notes: TB-1. Estimate 10-14 h.
+- notes: TB-1. Done 2026-12-05 (PR #4, `8af5b05`). 117 tests, coverage 100%, CI job `ci` green. Re-run independently by the Master. Produced MT-A9.
 
 ### MT-M2 — Bank persistence, import and selector
 - type: milestone
-- status: planned
+- status: active
 - tags: [MT-M2]
 - depends_on: MT-M1
 - produced_by: worker
 - verified_by: Master
-- notes: TB-1. Estimate 12-16 h.
+- notes: TB-1. Estimate 12-16 h. Add SeaweedFS S3 credentials, buckets and an S3 readiness check. Upload assets from `LoadedItem.asset_files`. Single-chapter selections must work on the fixtures.
 
 ### MT-M3 — LaTeX worker and builder
 - type: milestone
@@ -474,7 +474,7 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - depends_on: none
 - produced_by: Master
 - verified_by: Giorgos
-- notes: `domain`, `selector` and `builder` import no I/O module. Enforced by a check in CI from MT-M1.
+- notes: `domain`, `selector` and `builder` import no I/O module. Enforced from MT-M1 by `tests/test_architecture.py` (AST scan). Known limit: dynamic imports (`importlib`, `__import__`) are not detected; code review covers them.
 
 ### MT-D23 — License: all rights reserved
 - type: decision
@@ -502,6 +502,33 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - produced_by: Giorgos
 - verified_by: Master
 - notes: Workers are chats. Giorgos gives a `git archive` zip of `main` plus the Master's handoff prompt. Giorgos also uploads the previous handoff file. The worker reads the codebase, writes a worker plan and waits for approval, then delivers a patch, verify commands, a report and a handoff. Giorgos audits, runs the code on his machine, commits and opens the PR. Reports are committed; handoffs stay local in the git-ignored `.agents/handoffs/`. Evidence comes from Giorgos's machine and CI, never from the worker sandbox. Full cycle: PLAN.md section 0.1.
+
+### MT-D26 — Chapter and section codes
+- type: decision
+- status: settled
+- tags: [MT-M2, MT-M3, MT-M4, MT-M8, MT-C1]
+- depends_on: MT-D14
+- produced_by: Master
+- verified_by: Giorgos
+- notes: A chapter code is `E` (ASCII, for the introductory chapter Ε) or a positive integer. A section code is `<chapter>.<n>`, one level only (`E.2`, `3.1`), matching the textbook paragraphs. Patterns live in `src/mt/domain/codes.py` and in the Constraints JSON Schema. In YAML, section codes must be quoted.
+
+### MT-D27 — Constraints v1 details
+- type: decision
+- status: settled
+- tags: [MT-M2, MT-M7, MT-M8]
+- depends_on: MT-D26
+- produced_by: MT-M1 worker
+- verified_by: Master
+- notes: `chapters`: unique, at least 1. `exclude_sections`: section codes. `difficulty`: `{theme: {min?, max?}}` with values 1-3; `min <= max` is checked by Pydantic only. `pin_items`: `{theme: [uuid]}`. `seed`: integer 0 to 2^63-1. Strict ints. `additionalProperties: false`. Theme keys are `A`-`D`. Source of truth: `src/mt/domain/schemas/constraints.v1.schema.json`; parity tests keep Pydantic and the schema aligned.
+
+### MT-D28 — Asset object keys
+- type: decision
+- status: settled
+- tags: [MT-M2, MT-M3, MT-M11]
+- depends_on: MT-D10, MT-D19
+- produced_by: Master
+- verified_by: Giorgos
+- notes: `item.yaml` lists asset file names. `Item.assets` always holds object keys `items/<item_id>/<filename>`. `bank.folders.load_item` returns `LoadedItem.asset_files` (key -> local path) for the upload.
 
 ---
 
@@ -586,7 +613,7 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - depends_on: MT-D14, MT-D15, MT-D16
 - produced_by: Master (design), MT-M1 (implementation)
 - verified_by: Master
-- notes: Architecture section 4.1.
+- notes: Architecture section 4.1. Implemented in `src/mt/domain/item.py` (MT-M1). Details: MT-D26 (codes), MT-D28 (asset keys). `chapters` is a computed property, never stored.
 
 ### MT-I2 — Constraints schema v1
 - type: artifact
@@ -595,7 +622,7 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - depends_on: MT-D1, MT-D14
 - produced_by: Master (design), MT-M1 (JSON Schema file)
 - verified_by: Master
-- notes: Architecture section 4.2.
+- notes: Architecture section 4.2. Implemented in `src/mt/domain/constraints.py` and the JSON Schema file (MT-M1). Details: MT-D27.
 
 ### MT-I3 — Renderer contract
 - type: artifact
@@ -633,6 +660,15 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - verified_by: Master
 - notes: Returns result plus `tokens_in`, `tokens_out`, `cost_usd`, `latency_ms`. Refuses calls over the monthly cap.
 
+### MT-A9 — Repo skeleton, domain and CI
+- type: artifact
+- status: accepted
+- tags: [MT-M2, MT-M3, MT-M4]
+- depends_on: MT-I1, MT-I2
+- produced_by: MT-M1
+- verified_by: Master
+- notes: uv project (Python 3.13), ruff, mypy strict, pytest with a 90% coverage gate in CI, pre-commit local hooks; `mt check-licenses`; `bank/folders.py` loader; 28 fixtures; Compose (`postgres:17`, `chrislusf/seaweedfs:3.80`); workflow job `ci` on pull_request and push to main.
+
 ---
 
 ## 4. Risks
@@ -657,12 +693,12 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 
 ### MT-R3 — Bank text leaks into git
 - type: risk
-- status: open
+- status: mitigated
 - tags: [MT-M1, MT-M2, MT-M4]
 - depends_on: MT-D5
 - produced_by: Master
 - verified_by: Master
-- notes: Mitigation: `.gitignore`, license check in CI, pre-commit hook.
+- notes: Mitigation in place since MT-M1: `.gitignore`, license check in CI, pre-commit hook. Stays watched at MT-M4, when real seed items are imported.
 
 ### MT-R4 — Selector cannot fill a slot
 - type: risk

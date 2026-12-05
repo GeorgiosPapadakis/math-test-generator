@@ -33,7 +33,7 @@ Workers are chats with a sandbox. They never push. Giorgos audits, tests, commit
    - A short summary of the patch: files, purpose, anything risky to audit first.
 6. **Audit and test (Giorgos).** Create the branch, run `git apply --check` then `git apply`, read the diff, run the verify commands, and paste the outputs back to the worker. If a check fails, the worker fixes it and sends a new patch.
 7. **Report and handoff (worker).** With Giorgos's real outputs, the worker writes `.agents/reports/<ID>-report.md` (section 0.3, committed) and `<ID>-handoff.md` (section 0.4, local only), both delivered as files. Giorgos saves the handoff in `.agents/handoffs/`, which git ignores.
-8. **PR (Giorgos).** Giorgos commits with conventional commits, adds the report (not the handoff), pushes the branch, and opens the PR. CI must be green.
+8. **PR (Giorgos).** Giorgos commits with conventional commits, adds the report (not the handoff), pushes the branch, and opens the PR. CI must be green. **Do not merge yet:** the merge happens in step 9, after the Master's verification.
 9. **Verify (Master).** Giorgos brings the report, the handoff and the PR link to the Master chat. The Master checks the evidence against the milestone's Verify line, updates `PLAN.md` and `graph.md`, and writes the next handoff prompt. Giorgos adds the Master's two files to the same PR, then squash-merges it.
 
 ### 0.2 Worker rules
@@ -67,7 +67,7 @@ A milestone starts only after the previous one is ticked by the Master.
 
 ## 1. Current milestone
 
-`MT-M1 — Repo skeleton, domain and CI` (active).
+`MT-M2 — Bank persistence, import and selector` (active).
 
 Repo: https://github.com/GeorgiosPapadakis/math-test-generator
 
@@ -82,15 +82,16 @@ Estimates are in hours. At 5-10 hours per week, one milestone takes about 1-3 we
 
 ### TB-1 — Walking skeleton
 
-- [ ] **MT-M1 — Repo skeleton, domain and CI** (10-14 h)
+- [x] **MT-M1 — Repo skeleton, domain and CI** (10-14 h) — **verified by the Master 2026-12-05** (PR #4, merged as `8af5b05`; report `.agents/reports/MT-M1-report.md`)
   Depends on: MT-S1. Architecture: sections 3, 4.1, 8, 9, 12.
-  Build: `uv` project and the repo layout; `ruff`, `mypy` (strict on `src/`), `pytest`, `pre-commit`; GitHub Actions on every pull request; Compose file with `postgres` and `seaweedfs` for local and CI; `domain` models for Item schema v1 and `Constraints` v1 (JSON Schema file); item-folder loader and validator; `mt check-licenses` with its pre-commit hook; the module dependency check; 3-4 synthetic fixtures per slot (clearly fake, license `own`).
+  Build: `uv` project and the repo layout; `ruff`, `mypy` (strict on `src/`), `pytest`, `pre-commit`; GitHub Actions on every pull request; Compose file with `postgres` and `seaweedfs` for local and CI; `domain` models for Item schema v1 and `Constraints` v1 (JSON Schema file); item-folder loader and validator; `mt check-licenses` with its pre-commit hook; the module dependency check; synthetic fixtures (clearly fake, license `own`). Delivered: 28 fixtures, so each of Κεφ. 2 and 3 alone fills every slot (approved deviation).
   Verify: CI is green on a pull request. One CI test proves that a fixture with license `iep-terms` fails `check-licenses`. One test proves that `selector` cannot import an I/O module. `uv run pytest` passes locally with Compose up.
 
 - [ ] **MT-M2 — Bank persistence, import and selector** (12-16 h)
   Depends on: MT-M1. Architecture: sections 3, 4.1, 4.2, 5, 6.2.
   Build: SQLAlchemy models and Alembic migrations for `items` and `item_status_events`; `bank` repository; `storage` (`ObjectStore` over SeaweedFS); `mt import-bank` from a local path or an S3 prefix, idempotent, items loaded as `published`; `selector` implementing the exam template (D1), deterministic for a given seed, raising `UnfillableSlotError`.
   Verify: importing the fixtures twice gives the same row count. Property tests (Hypothesis) prove three things: the same seed gives the same selection; every selected item is `published` and inside the chosen chapters; an empty slot raises the named error.
+  Notes from the MT-M1 gate: `storage` adds the SeaweedFS S3 credentials, the three buckets and an S3 readiness check (the MT-M1 healthcheck only tests the master port). The import uses `LoadedItem.asset_files` (key → local path) from `bank/folders.py` to upload assets (MT-D28). Single-chapter selections must work on the fixtures (Κεφ. 2 alone, Κεφ. 3 alone).
 
 - [ ] **MT-M3 — LaTeX worker and builder** (12-16 h)
   Depends on: MT-M2. Architecture: sections 4.3, 7; ADR-0001, ADR-0005.
@@ -212,7 +213,7 @@ Estimates are in hours. At 5-10 hours per week, one milestone takes about 1-3 we
 
 | ID | Task | Needed before | Estimate |
 |---|---|---|---|
-| MT-C1 | Real seed: 4 proofs, 20 Σ-Λ, 6 "Θέμα 2", 4 "Θέμα 4" in item folders; the bank items stay private | MT-M4 | 6-8 h |
+| MT-C1 | Real seed: 4 proofs, 20 Σ-Λ, 6 "Θέμα 2", 4 "Θέμα 4" in item folders; the bank items stay private. Quote section codes in YAML (`"3.1"`): unquoted they parse as numbers and are rejected | MT-M4 | 6-8 h |
 | MT-C2 | 100 instructions (60 own, 40 from colleagues), labeled, split 60/40 | MT-M8 | 4-5 h |
 | MT-C3 | Difficulty labels for about 80 bank items | MT-M12 | 2-3 h |
 | MT-C4 | 30 PDF pages with corrected LaTeX | MT-M14 | 4-6 h |
@@ -235,4 +236,5 @@ Do each task in a week when its milestone is not running, so the weekly budget h
 - 2026-11-08: Worker cycle changed to chats with zip, worker plan, patch, local verification and handoff (MT-D25). Git flow: trunk-based, squash merge only (MT-D24). License: all rights reserved (MT-D23). Handoffs are local only and git-ignored.
 - 2026-11-15: Project parked by Giorgos for Voice Split, before MT-M1 started.
 - 2026-12-04: Project resumed; Voice Split parked. MT-M1 is active.
-- 2026-11-08: Follow-up for Giorgos after MT-M1's first green CI run: add "Require status checks to pass" with the CI job to the `main rule` ruleset.
+- 2026-12-05: **MT-M1 verified and ticked.** Evidence checked: report sections 3.1-3.7; the Master also ran the merged suite independently (117 passed) and repeated both control runs (each named test fails when its rule is broken). Decisions MT-D26 to MT-D28. Process note: PR #4 was merged before verification; the report and these files follow in a separate PR. MT-M2 is active.
+- 2026-11-08: Follow-up for Giorgos after MT-M1's first green CI run: add "Require status checks to pass" with the CI job to the `main rule` ruleset. **Due now** (CI has a green run).
