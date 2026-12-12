@@ -19,9 +19,9 @@ SLOTS: dict[str, tuple[int, Slot]] = {
         2,
         lambda i: i.category is ItemCategory.THEME_4 and i.difficulty == 1,
     ),
-    "D theme_4 difficulty 2-3": (
+    "D theme_4 difficulty not 1": (
         2,
-        lambda i: i.category is ItemCategory.THEME_4 and i.difficulty in (2, 3),
+        lambda i: i.category is ItemCategory.THEME_4 and i.difficulty != 1,
     ),
 }
 

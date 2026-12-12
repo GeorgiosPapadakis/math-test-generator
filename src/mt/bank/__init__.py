@@ -1,1 +1,2 @@
-"""Item bank I/O: item-folder loading (MT-M1); the database repository arrives in MT-M2."""
+"""Item bank I/O: item folders (`folders`), tables and migrations (`models`, `migrations`),
+the repository (`repository`) and `mt import-bank` (`importer`)."""
