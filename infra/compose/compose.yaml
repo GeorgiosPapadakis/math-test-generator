@@ -20,15 +20,28 @@ services:
       retries: 30
 
   seaweedfs:
-    # S3 API on 8333. Buckets and S3 credentials arrive with `storage` in MT-M2.
+    # S3 API on 8333 with one identity whose keys come from the environment (dev-only
+    # defaults). Buckets are created by the app (`mt.storage.ensure_buckets`).
+    # Each bucket is a SeaweedFS collection that takes up to 7 volume slots on its first
+    # write; the default of 8 slots ran out in the tests, so allow 100 (files are sparse).
     image: chrislusf/seaweedfs:3.80
-    command: ["server", "-dir=/data", "-s3"]
+    environment:
+      MT_S3_ACCESS_KEY: ${MT_S3_ACCESS_KEY:-mt-dev-only}
+      MT_S3_SECRET_KEY: ${MT_S3_SECRET_KEY:-mt-dev-only-secret}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        printf '{"identities":[{"name":"mt","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","List","Tagging","Write"]}]}' "$$MT_S3_ACCESS_KEY" "$$MT_S3_SECRET_KEY" > /tmp/s3.json
+        exec weed server -dir=/data -volume.max=100 -s3 -s3.config=/tmp/s3.json
     ports:
       - "127.0.0.1:${MT_S3_PORT:-8333}:8333"
     volumes:
       - seaweedfs-data:/data
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9333/cluster/status"]
+      # Master and S3 gateway. The app checks authenticated access with `wait_ready`.
+      test:
+        - "CMD-SHELL"
+        - "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status && wget -q -O /dev/null http://127.0.0.1:8333/healthz"
       interval: 2s
       timeout: 3s
       retries: 30

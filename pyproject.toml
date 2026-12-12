@@ -5,8 +5,12 @@ description = "Practice math exam generator for Greek lyceum teachers."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.14",
+    "boto3>=1.35",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pyyaml>=6.0",
+    "sqlalchemy>=2.0.36",
 ]
 
 [project.scripts]
@@ -14,6 +18,8 @@ mt = "mt.cli:main"
 
 [dependency-groups]
 dev = [
+    "boto3-stubs[s3]>=1.35",
+    "hypothesis>=6.120",
     "jsonschema>=4.23",
     "mypy>=1.13",
     "pre-commit>=4.0",
@@ -55,3 +61,6 @@ disallow_incomplete_defs = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = [
+    "integration: needs the Compose services (Postgres, SeaweedFS)",
+]

@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 15
     env:
       COMPOSE_FILE: infra/compose/compose.yaml
+      HYPOTHESIS_PROFILE: ci
     steps:
       - uses: actions/checkout@v4
 
@@ -44,7 +45,7 @@ jobs:
         run: docker compose up -d --wait
 
       - name: Tests with coverage gate
-        run: uv run pytest --cov=mt --cov-report=term-missing --cov-fail-under=90
+        run: uv run pytest --cov=src/mt --cov-report=term-missing --cov-fail-under=90
 
       - name: Service logs
         if: failure()
