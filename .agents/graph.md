@@ -42,16 +42,16 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 
 ### MT-M2 — Bank persistence, import and selector
 - type: milestone
-- status: active
+- status: done
 - tags: [MT-M2]
 - depends_on: MT-M1
 - produced_by: worker
 - verified_by: Master
-- notes: TB-1. Estimate 12-16 h. Add SeaweedFS S3 credentials, buckets and an S3 readiness check. Upload assets from `LoadedItem.asset_files`. Single-chapter selections must work on the fixtures.
+- notes: TB-1. Done 2026-12-13 (PR #6, `ba8d411`, merged as `4bdd87f`). 195 tests, coverage 99.43%, CI `ci` green. Produced MT-A10. Decisions MT-D29 to MT-D32.
 
 ### MT-M3 — LaTeX worker and builder
 - type: milestone
-- status: planned
+- status: active
 - tags: [MT-M3]
 - depends_on: MT-M2
 - produced_by: worker
@@ -285,7 +285,7 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - depends_on: MT-D0
 - produced_by: Master
 - verified_by: Giorgos
-- notes: Κεφ. 2 and 3. Θέμα Α = 5 objective questions (Σ-Λ) + 1 proof. Θέμα Β = one `theme_2` item. Θέμα Γ = one `theme_4` item with difficulty 1. Θέμα Δ = one `theme_4` item. Difficulty 1-3 is hand-set.
+- notes: Κεφ. 2 and 3. Θέμα Α = 5 objective questions (Σ-Λ) + 1 proof. Θέμα Β = one `theme_2` item. Θέμα Γ = one `theme_4` item with difficulty 1. Θέμα Δ = one `theme_4` item whose difficulty is not 1 (refined by MT-D29). Difficulty 1-3 is hand-set. Encoded as `TB1_EXAM` in `src/mt/domain/exam.py`.
 
 ### MT-D2 — LaTeX engine, fonts and sandbox
 - type: decision
@@ -530,6 +530,51 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - verified_by: Giorgos
 - notes: `item.yaml` lists asset file names. `Item.assets` always holds object keys `items/<item_id>/<filename>`. `bank.folders.load_item` returns `LoadedItem.asset_files` (key -> local path) for the upload.
 
+### MT-D29 — Θέμα Δ excludes difficulty 1
+- type: decision
+- status: settled
+- tags: [MT-M3, MT-M4, MT-M8, MT-C1, MT-C3]
+- depends_on: MT-D1
+- produced_by: Master
+- verified_by: Giorgos
+- notes: Θέμα Δ takes a `theme_4` item whose difficulty is 2, 3 or unset, never 1, and never the item chosen for Γ. Unlabeled items stay eligible, so the whole bank need not be labeled. A Constraints difficulty range for D with `min` or `max` still excludes unlabeled items.
+
+### MT-D30 — One ObjectStore per bucket
+- type: decision
+- status: settled
+- tags: [MT-M3, MT-M4, MT-M6, MT-M11]
+- depends_on: MT-D7
+- produced_by: MT-M2 worker
+- verified_by: Master
+- notes: Each bucket (`assets`, `bank-source`, `generations`) gets its own `ObjectStore` instance with key-only methods. Listing, bucket creation and readiness stay outside the protocol, so MT-I5 is unchanged.
+
+### MT-D31 — Import rules
+- type: decision
+- status: settled
+- tags: [MT-M4, MT-M11, MT-C1]
+- depends_on: MT-D9
+- produced_by: Master
+- verified_by: Giorgos
+- notes: New ids are inserted as `published` with one `None -> published` event. Existing `published` items get their content updated (no event). Items with any other status are untouched and reported as skipped, so an import never overwrites admin work. The folder's `status` field is ignored. Subject from `--subject`, else `MT_IMPORT_SUBJECT`, else `giorgos`. `external_id` is unique when set. Assets are uploaded before the DB transaction; orphans are acceptable (deterministic keys).
+
+### MT-D32 — Selector rules
+- type: decision
+- status: settled
+- tags: [MT-M3, MT-M4, MT-M8]
+- depends_on: MT-D1, MT-D27
+- produced_by: MT-M2 worker
+- verified_by: Master
+- notes: Eligible = `published`, all the item's chapters inside `constraints.chapters`, no section in `exclude_sections`. A difficulty range with `min` or `max` excludes unlabeled items. Pins first, then slots in spec order with one `random.Random(seed)`; no item twice; candidates sorted by id. `seed` must equal `constraints.seed` when set. `Selection` holds ids only, in slot order: `A-objective` (5), `A-proof`, `B`, `C`, `D`.
+
+### MT-D33 — Claude Code worker trial
+- type: decision
+- status: settled
+- tags: [all]
+- depends_on: MT-D25
+- produced_by: Giorgos
+- verified_by: Master
+- notes: Trial for MT-M3: the worker is a Claude Code session (VS Code extension, WSL, repo folder) that follows `CLAUDE.md` and PLAN section 0.1b. Plan mode first; permission mode `default` (Giorgos approves every edit and command); the worker runs tests and Compose itself; Giorgos re-runs the Verify-line commands, commits, pushes and opens the PR. Auto-accept modes and `/ship` are not used. Decided again at the MT-M3 gate: keep, adjust or return to MT-D25.
+
 ---
 
 ## 3. Artifacts
@@ -649,7 +694,7 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - depends_on: MT-D7
 - produced_by: Master (design), MT-M2 (implementation)
 - verified_by: Master
-- notes: `put`, `get`, `exists`, `presign_get`.
+- notes: Implemented in `src/mt/storage/` (MT-M2). One instance per bucket (MT-D30). `put(key, data, content_type=None)`, `get(key) -> bytes`, `exists(key) -> bool`, `presign_get(key, expires_s=3600) -> str`. `download_prefix`, `ensure_buckets` and `wait_ready` are functions outside the protocol.
 
 ### MT-I6 — LLMClient
 - type: artifact
@@ -668,6 +713,15 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - produced_by: MT-M1
 - verified_by: Master
 - notes: uv project (Python 3.13), ruff, mypy strict, pytest with a 90% coverage gate in CI, pre-commit local hooks; `mt check-licenses`; `bank/folders.py` loader; 28 fixtures; Compose (`postgres:17`, `chrislusf/seaweedfs:3.80`); workflow job `ci` on pull_request and push to main.
+
+### MT-A10 — Bank, storage, import and selector
+- type: artifact
+- status: accepted
+- tags: [MT-M3, MT-M4]
+- depends_on: MT-A9, MT-I5
+- produced_by: MT-M2
+- verified_by: Master
+- notes: `mt.domain.exam` (`TB1_EXAM`, `Selection`); `mt.selector`; `mt.bank` (models, Alembic `0001`, `ItemRepository`, importer); `mt.storage` (S3 over SeaweedFS); `mt import-bank`. Compose SeaweedFS with one S3 identity, `/healthz` check, `-volume.max=100`. Tests use `mt_test` and throw-away buckets. Coverage measured by path (`--cov=src/mt`).
 
 ---
 
@@ -702,12 +756,12 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 
 ### MT-R4 — Selector cannot fill a slot
 - type: risk
-- status: open
+- status: mitigated
 - tags: [MT-M2]
 - depends_on: MT-D1
 - produced_by: Master
 - verified_by: Master
-- notes: Mitigation: `UnfillableSlotError` naming the slot; property tests over random banks.
+- notes: Mitigation in place since MT-M2: `UnfillableSlotError(slot, theme, needed, available)` and property test P3 over random banks. Real exposure returns at MT-M4 with the real seed (MT-C1), which is sized to fill each chapter.
 
 ### MT-R5 — Keycloak does not fit in 4 GB
 - type: risk

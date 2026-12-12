@@ -3,7 +3,7 @@
 ## 1. Milestone ID
 
 `MT-M2 — Bank persistence, import and selector` (TB-1). Base: `main` at `0fa9c83`.
-Branch: `feat/mt-m2-bank-selector`. Commit: `<SHA — Giorgos fills in after commit>`.
+Branch: `feat/mt-m2-bank-selector`. Commit: ba8d411 (merged as 4bdd87f).
 Delivered as three patches, applied in order on Giorgos's machine:
 
 | Patch | sha256 | Content |
@@ -52,7 +52,8 @@ All outputs come from Giorgos's machine (WSL, Python 3.13.18, pytest 9.2.0, hypo
 
 ### 3.1 CI green on the pull request
 
-`<CI run link — Giorgos fills in after the PR's first green run>`
+- PR: `https://github.com/GeorgiosPapadakis/math-test-generator/pull/6`
+- Green `ci` run: `https://github.com/GeorgiosPapadakis/math-test-generator/actions/runs/49038124759/job/150837750937`
 
 ### 3.2 Services: S3 credentials, readiness and volume slots
 

@@ -13,6 +13,7 @@ These paths override the folder instructions for this repo.
 | Knowledge graph | `.agents/graph.md` |
 | Worker reports | `.agents/reports/<ID>-report.md` |
 | Worker handoffs | `.agents/handoffs/<ID>-handoff.md`: local only, git-ignored, never committed |
+| Claude Code instructions | `CLAUDE.md` (repo root; loaded by every Claude Code session) |
 | Scope (Stage 2) | `docs/scope.md` |
 | Architecture (Stage 3) | `docs/architecture.md` |
 | ADRs | `docs/adr/` |
@@ -35,6 +36,18 @@ Workers are chats with a sandbox. They never push. Giorgos audits, tests, commit
 7. **Report and handoff (worker).** With Giorgos's real outputs, the worker writes `.agents/reports/<ID>-report.md` (section 0.3, committed) and `<ID>-handoff.md` (section 0.4, local only), both delivered as files. Giorgos saves the handoff in `.agents/handoffs/`, which git ignores.
 8. **PR (Giorgos).** Giorgos commits with conventional commits, adds the report (not the handoff), pushes the branch, and opens the PR. CI must be green. **Do not merge yet:** the merge happens in step 9, after the Master's verification.
 9. **Verify (Master).** Giorgos brings the report, the handoff and the PR link to the Master chat. The Master checks the evidence against the milestone's Verify line, updates `PLAN.md` and `graph.md`, and writes the next handoff prompt. Giorgos adds the Master's two files to the same PR, then squash-merges it.
+
+### 0.1b Worker cycle with Claude Code (MT-D33, trial for MT-M3)
+
+The worker is a Claude Code session in VS Code, inside WSL, in the repo. It reads `CLAUDE.md` at start. Steps 1-7 replace steps 1-8 of section 0.1; step 9 of 0.1 (Master verification) is unchanged.
+
+1. **Start (Giorgos).** `main` up to date. New Claude Code session, permission mode `default`, **plan mode on**. Paste the Master's kickoff prompt. The previous handoff is read from `.agents/handoffs/` directly.
+2. **Read and plan (worker), then STOP.** In plan mode: read the codebase and the milestone inputs, then present the worker plan (steps with `→ verify`), assumptions and open questions. Giorgos approves, edits, or first brings the plan to the Master.
+3. **Build (worker).** Leave plan mode. Create the branch `feat/<id-lowercase>-<short-name>`. Every edit and every command needs Giorgos's approval in the panel. Run lint, types, tests and Compose on this machine, and fix failures in the same session.
+4. **Verify-line run (Giorgos).** Giorgos runs the milestone's Verify-line commands himself in his own terminal. Those outputs are the evidence in the report.
+5. **Report and handoff (worker).** The worker writes `.agents/reports/<ID>-report.md` (section 0.3) and `.agents/handoffs/<ID>-handoff.md` (section 0.4).
+6. **Commit (Giorgos).** Giorgos reads `git diff`, then commits (conventional commits), pushes, and opens the PR with **"WAIT FOR MASTER"** in the description. The worker never commits, pushes or opens PRs.
+7. **Verify and merge.** As step 9 of section 0.1: the Master verifies, Giorgos adds the Master's files to the same PR, then squash-merges.
 
 ### 0.2 Worker rules
 
@@ -67,7 +80,7 @@ A milestone starts only after the previous one is ticked by the Master.
 
 ## 1. Current milestone
 
-`MT-M2 — Bank persistence, import and selector` (active).
+`MT-M3 — LaTeX worker and builder` (active).
 
 Repo: https://github.com/GeorgiosPapadakis/math-test-generator
 
@@ -87,7 +100,7 @@ Estimates are in hours. At 5-10 hours per week, one milestone takes about 1-3 we
   Build: `uv` project and the repo layout; `ruff`, `mypy` (strict on `src/`), `pytest`, `pre-commit`; GitHub Actions on every pull request; Compose file with `postgres` and `seaweedfs` for local and CI; `domain` models for Item schema v1 and `Constraints` v1 (JSON Schema file); item-folder loader and validator; `mt check-licenses` with its pre-commit hook; the module dependency check; synthetic fixtures (clearly fake, license `own`). Delivered: 28 fixtures, so each of Κεφ. 2 and 3 alone fills every slot (approved deviation).
   Verify: CI is green on a pull request. One CI test proves that a fixture with license `iep-terms` fails `check-licenses`. One test proves that `selector` cannot import an I/O module. `uv run pytest` passes locally with Compose up.
 
-- [ ] **MT-M2 — Bank persistence, import and selector** (12-16 h)
+- [x] **MT-M2 — Bank persistence, import and selector** (12-16 h) — **verified by the Master 2026-12-13** (PR #6, branch commit `ba8d411`, merged as `4bdd87f`; report `.agents/reports/MT-M2-report.md`)
   Depends on: MT-M1. Architecture: sections 3, 4.1, 4.2, 5, 6.2.
   Build: SQLAlchemy models and Alembic migrations for `items` and `item_status_events`; `bank` repository; `storage` (`ObjectStore` over SeaweedFS); `mt import-bank` from a local path or an S3 prefix, idempotent, items loaded as `published`; `selector` implementing the exam template (D1), deterministic for a given seed, raising `UnfillableSlotError`.
   Verify: importing the fixtures twice gives the same row count. Property tests (Hypothesis) prove three things: the same seed gives the same selection; every selected item is `published` and inside the chosen chapters; an empty slot raises the named error.
@@ -237,4 +250,6 @@ Do each task in a week when its milestone is not running, so the weekly budget h
 - 2026-11-15: Project parked by Giorgos for Voice Split, before MT-M1 started.
 - 2026-12-04: Project resumed; Voice Split parked. MT-M1 is active.
 - 2026-12-05: **MT-M1 verified and ticked.** Evidence checked: report sections 3.1-3.7; the Master also ran the merged suite independently (117 passed) and repeated both control runs (each named test fails when its rule is broken). Decisions MT-D26 to MT-D28. Process note: PR #4 was merged before verification; the report and these files follow in a separate PR. MT-M2 is active.
+- 2026-12-13: **MT-M2 verified and ticked.** Evidence: report sections 3.2-3.7 from Giorgos's machine (195 passed, coverage 99.43%, three mutation controls fail as expected) and the green `ci` check on PR #6. The Master re-ran the 136 pure tests independently and two extra mutation controls (published filter, Θέμα Δ rule); both failed as expected. Decisions MT-D29 to MT-D32. Process note: PR #6 was again merged before the Master's verification; the report placeholders (commit, CI link) and these files follow in a separate PR. MT-M3 is active.
+- 2026-12-13: Squash-only merging and "Require linear history" turned on. **MT-D33**: MT-M3 runs as a Claude Code trial (section 0.1b, `CLAUDE.md`); keep or revert at the MT-M3 gate.
 - 2026-11-08: Follow-up for Giorgos after MT-M1's first green CI run: add "Require status checks to pass" with the CI job to the `main rule` ruleset. **Due now** (CI has a green run).
