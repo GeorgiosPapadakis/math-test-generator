@@ -295,14 +295,15 @@ The tests also have built-in controls that run on every test run: a CJK glyph is
 
 ### 3.4 TeX Live repository used
 
-The local builds here came from the cache, so they do not print the repo line again (Q3: no local cold build). The PR's first CI run is a cold build. Giorgos will take the line `TeX Live repository used: …` from that CI log. `TL_REPO_FALLBACK` is in `worker/Dockerfile` (line 12, default `https://ftp.tu-chemnitz.de/pub/tug/historic/systems/texlive/2025/tlnet-final`).
+TeX Live repository used: `https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final`
+(first CI run, cold build, step #11 [texlive 4/4]; fallback https://ftp.tu-chemnitz.de/... not needed)
 
 - Repository used in CI: `<to be filled from the CI log>`
 
 ### 3.5 CI green on the pull request
 
-- PR: `<to be filled>`
-- Green `ci` run: `<to be filled>`
+- PR: `https://github.com/GeorgiosPapadakis/math-test-generator/pull/8`
+- Green `ci` run: `https://github.com/GeorgiosPapadakis/math-test-generator/actions/runs/53213366680/job/164787118791?pr=8`
 
 ## 4. Deviations
 
