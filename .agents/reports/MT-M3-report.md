@@ -298,7 +298,6 @@ The tests also have built-in controls that run on every test run: a CJK glyph is
 TeX Live repository used: `https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final`
 (first CI run, cold build, step #11 [texlive 4/4]; fallback https://ftp.tu-chemnitz.de/... not needed)
 
-- Repository used in CI: `<to be filled from the CI log>`
 
 ### 3.5 CI green on the pull request
 

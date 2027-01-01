@@ -28,7 +28,7 @@ The same Compose definition runs locally, in CI, and on the Hetzner VM (D7, D8).
 |---|---|---|
 | `domain` | Models and enums: `Item`, `Constraints`, `ExamSpec`, `Selection`, `Theme` (A-D), `ItemKind`, `ItemCategory`, `ItemStatus`, `Difficulty`. | Pure |
 | `selector` | `select(constraints, candidates, seed) -> Selection`. Deterministic for a given seed. Raises `UnfillableSlotError` naming the slot. | Pure |
-| `builder` | Fills LaTeX templates. Returns `exam.tex`, `key.tex`, and the asset list. Escapes every inserted plain-text value. | Pure |
+| `builder` | Fills its LaTeX templates (package data, MT-D36). Returns `exam.tex`, `key.tex`, and the asset list. Escapes every inserted plain-text value. | Pure |
 | `bank` | Repository for items, assets, status events (D9). | I/O |
 | `archive` | Generation records. | I/O |
 | `render` | `Renderer` client for the worker. | I/O |
@@ -156,7 +156,6 @@ The CI eval job writes MLflow runs to a file store and uploads it as a CI artifa
 ```
 src/mt/            app package (section 3)
 worker/            LaTeX worker service and Dockerfile
-templates/latex/   exam and key templates
 fixtures/items/    open-licensed test items (section 8)
 infra/compose/     Compose files for local, CI and production
 infra/terraform/   Hetzner infrastructure (TB-2)
@@ -194,7 +193,7 @@ Milestone prefix: `MT`.
 | Decision | Where it lives |
 |---|---|
 | D0 practice-test framing | README, section 1 |
-| D1 TB-1 content and template | `fixtures/`, `templates/latex/`, `selector` |
+| D1 TB-1 content and template | `fixtures/`, `src/mt/builder/templates/` (MT-D36), `selector` |
 | D2 LaTeX engine and sandbox | `latex-worker`, section 7, ADR-0001 |
 | D3 LLM and cost cap | `llm`, `llm_calls`, ADR-0002 |
 | D4 no Kubernetes | section 2, ADR-0004 |
