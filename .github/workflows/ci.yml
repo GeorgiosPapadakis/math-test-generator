@@ -16,7 +16,8 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # A cold build of the LaTeX worker image (TeX Live download) takes about 5 minutes.
+    timeout-minutes: 30
     env:
       COMPOSE_FILE: infra/compose/compose.yaml
       HYPOTHESIS_PROFILE: ci
@@ -40,6 +41,19 @@ jobs:
 
       - name: Fixture licenses
         run: uv run mt check-licenses
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Build the worker image with the GitHub Actions layer cache and load it into the
+      # local daemon; Compose then uses this image (mt-latex-worker:local) as it is.
+      - name: Build LaTeX worker image
+        uses: docker/build-push-action@v6
+        with:
+          context: worker
+          tags: mt-latex-worker:local
+          load: true
+          cache-from: type=gha,scope=latex-worker
+          cache-to: type=gha,mode=max,scope=latex-worker
 
       - name: Start services
         run: docker compose up -d --wait

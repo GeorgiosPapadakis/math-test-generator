@@ -1,0 +1,10 @@
+
+% --- LaTeX worker sandbox (ADR-0001, architecture section 7) ---
+% Appended to /opt/texlive/texmf.cnf, which overrides texmf-dist/web2c/texmf.cnf.
+% p (paranoid): no reading or writing of dot files, parent directories or absolute
+% paths (TEXMFOUTPUT is unset), so only the job directory and the TeX trees are open.
+openin_any = p
+openout_any = p
+% \write18: install-tl already wrote `shell_escape = 0` (off, no restricted list) above,
+% and kpathsea uses the first definition in a file. The worker also passes
+% -no-shell-escape and sets shell_escape=f in the environment.

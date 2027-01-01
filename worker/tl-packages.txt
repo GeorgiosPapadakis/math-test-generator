@@ -1,0 +1,17 @@
+collection-latex
+xetex
+xetexconfig
+fontspec
+unicode-math
+polyglossia
+hyphen-greek
+libertinus-fonts
+libertinus-otf
+lm
+lm-math
+geometry
+enumitem
+etoolbox
+xkeyval
+makecmds
+iftex
