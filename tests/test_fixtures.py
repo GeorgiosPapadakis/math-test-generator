@@ -33,7 +33,19 @@ def items() -> list[Item]:
 
 
 def test_all_fixtures_load(items: list[Item]) -> None:
-    assert len(items) == 28
+    assert len(items) == 29
+
+
+def test_one_fixture_has_a_png_figure(repo_root: Path) -> None:
+    # D10: one fixture with a figure (MT-M3). Its key follows MT-D28.
+    loaded = [li for li in load_items(repo_root / "fixtures" / "items") if li.item.assets]
+    assert len(loaded) == 1
+    (fig,) = loaded
+    assert fig.folder.name == "ch2-theme2-fig-01"
+    key = f"items/{fig.item.id}/number-line.png"
+    assert fig.item.assets == [key]
+    assert fig.asset_files[key].read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert "\\includegraphics" in fig.item.body_latex
 
 
 def test_fixtures_are_synthetic_own_and_published(items: list[Item]) -> None:

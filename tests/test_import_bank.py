@@ -51,6 +51,17 @@ def item_with_figure(root: Path) -> Path:
     return folder
 
 
+def fixtures_without_assets(dest: Path) -> Path:
+    """The fixtures minus items with assets (28 items).
+
+    The CLI uploads assets to the real `assets` bucket, before the database transaction
+    (MT-D31), so CLI tests must not see the figure fixture (MT-M3).
+    """
+    with_assets = {li.folder.name for li in load_items(FIXTURE_ITEMS) if li.item.assets}
+    shutil.copytree(FIXTURE_ITEMS, dest, ignore=lambda _dir, names: with_assets & set(names))
+    return dest
+
+
 # --- the Verify line --------------------------------------------------------------
 
 
@@ -61,14 +72,16 @@ def test_import_fixtures_twice_same_row_count(
     test_db_url: URL,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
     use_test_db(monkeypatch, test_db_url)
+    source = str(fixtures_without_assets(tmp_path / "items"))
 
-    assert main(["import-bank", str(FIXTURE_ITEMS)]) == 0
+    assert main(["import-bank", source]) == 0
     first = counts(engine)
     assert "28 item(s): 28 inserted, 0 updated, 0 unchanged, 0 skipped" in capsys.readouterr().out
 
-    assert main(["import-bank", str(FIXTURE_ITEMS)]) == 0
+    assert main(["import-bank", source]) == 0
     assert "28 item(s): 0 inserted, 0 updated, 28 unchanged, 0 skipped" in capsys.readouterr().out
     assert counts(engine) == first == (28, 28)
 
@@ -103,9 +116,9 @@ def test_changed_item_is_updated(
     body.write_text(body.read_text(encoding="utf-8") + "% edited\n", encoding="utf-8")
     summary = import_items(load_items(root), session, store, "giorgos")
     assert summary.line().startswith(
-        "import-bank: 28 item(s): 0 inserted, 1 updated, 27 unchanged, 0 skipped;"
+        "import-bank: 29 item(s): 0 inserted, 1 updated, 28 unchanged, 0 skipped;"
     )
-    assert counts(engine) == (28, 28)
+    assert counts(engine) == (29, 29)
 
 
 @pytest.mark.integration
@@ -143,10 +156,10 @@ def test_import_from_s3_prefix(
             s3.put_object(Bucket=bucket, Key=key, Body=path.read_bytes())
 
     loaded = load_source(f"s3://{bucket}/bank", s3, tmp_path / "work")
-    assert len(loaded) == 28
+    assert len(loaded) == 29
     assert [li.item for li in loaded] == [li.item for li in load_items(FIXTURE_ITEMS)]
     summary = import_items(loaded, session, S3ObjectStore(s3, bucket), "giorgos")
-    assert summary.line().startswith("import-bank: 28 item(s): 28 inserted")
+    assert summary.line().startswith("import-bank: 29 item(s): 29 inserted")
 
 
 @pytest.mark.integration
@@ -199,19 +212,19 @@ def test_subject_comes_from_env(
 
 @pytest.mark.integration
 def test_missing_tables_give_a_hint(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     use_test_db(monkeypatch, recreate_database("mt_test_empty"))
-    assert main(["import-bank", str(FIXTURE_ITEMS)]) == 1
+    assert main(["import-bank", str(fixtures_without_assets(tmp_path / "items"))]) == 1
     assert "alembic upgrade head" in capsys.readouterr().err
 
 
 @pytest.mark.integration
 def test_unreachable_database_fails_cleanly(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     monkeypatch.setenv("MT_DATABASE_URL", "postgresql+psycopg://mt:x@127.0.0.1:1/mt")
-    assert main(["import-bank", str(FIXTURE_ITEMS)]) == 1
+    assert main(["import-bank", str(fixtures_without_assets(tmp_path / "items"))]) == 1
     assert capsys.readouterr().err.startswith("import-bank: ")
 
 

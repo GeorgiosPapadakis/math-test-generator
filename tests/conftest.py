@@ -1,9 +1,11 @@
 import os
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+import httpx
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -12,6 +14,7 @@ from sqlalchemy import URL, Connection, Engine, create_engine, text
 from sqlalchemy.orm import Session
 
 from mt.bank.db import database_url, make_engine
+from mt.render import HttpRenderer, RenderSettings
 from mt.storage import S3Settings, s3_client, wait_ready
 
 if TYPE_CHECKING:
@@ -99,3 +102,30 @@ def empty_and_delete_bucket(client: "S3Client", name: str) -> None:
         for obj in page.get("Contents", []):
             client.delete_object(Bucket=name, Key=obj["Key"])
     client.delete_bucket(Bucket=name)
+
+
+# --- LaTeX worker (integration) ---------------------------------------------------
+# Reached through the dev/CI gateway on 127.0.0.1 (MT-M3 decision E1).
+
+
+@pytest.fixture(scope="session")
+def render_settings() -> RenderSettings:
+    return RenderSettings.from_env()
+
+
+@pytest.fixture(scope="session")
+def renderer(render_settings: RenderSettings) -> Iterator[HttpRenderer]:
+    url = render_settings.base_url.rstrip("/") + "/healthz"
+    deadline = time.monotonic() + 120
+    while True:
+        try:
+            if httpx.get(url, timeout=3).status_code == 200:
+                break
+        except httpx.HTTPError:
+            pass
+        if time.monotonic() > deadline:
+            pytest.fail(f"LaTeX worker not healthy at {url}; is Compose up?")
+        time.sleep(1)
+    r = HttpRenderer(render_settings)
+    yield r
+    r.close()

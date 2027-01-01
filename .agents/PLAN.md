@@ -37,11 +37,11 @@ Workers are chats with a sandbox. They never push. Giorgos audits, tests, commit
 8. **PR (Giorgos).** Giorgos commits with conventional commits, adds the report (not the handoff), pushes the branch, and opens the PR. CI must be green. **Do not merge yet:** the merge happens in step 9, after the Master's verification.
 9. **Verify (Master).** Giorgos brings the report, the handoff and the PR link to the Master chat. The Master checks the evidence against the milestone's Verify line, updates `PLAN.md` and `graph.md`, and writes the next handoff prompt. Giorgos adds the Master's two files to the same PR, then squash-merges it.
 
-### 0.1b Worker cycle with Claude Code (MT-D33, trial for MT-M3)
+### 0.1b Worker cycle with Claude Code (MT-D33: the standard cycle from MT-M4; section 0.1 is the fallback)
 
 The worker is a Claude Code session in VS Code, inside WSL, in the repo. It reads `CLAUDE.md` at start. Steps 1-7 replace steps 1-8 of section 0.1; step 9 of 0.1 (Master verification) is unchanged.
 
-1. **Start (Giorgos).** `main` up to date. New Claude Code session, permission mode `default`, **plan mode on**. Paste the Master's kickoff prompt. The previous handoff is read from `.agents/handoffs/` directly.
+1. **Start (Giorgos).** `main` up to date. **A fresh Claude Code session per milestone** (never resume an idle one), permission mode `default`, **plan mode on**. Paste the Master's kickoff prompt. The previous handoff is read from `.agents/handoffs/` directly. After approval, the worker saves the approved plan to `.agents/handoffs/<ID>-plan.md` (git-ignored) and re-reads it after any compaction.
 2. **Read and plan (worker), then STOP.** In plan mode: read the codebase and the milestone inputs, then present the worker plan (steps with `→ verify`), assumptions and open questions. Giorgos approves, edits, or first brings the plan to the Master.
 3. **Build (worker).** Leave plan mode. Create the branch `feat/<id-lowercase>-<short-name>`. Every edit and every command needs Giorgos's approval in the panel. Run lint, types, tests and Compose on this machine, and fix failures in the same session.
 4. **Verify-line run (Giorgos).** Giorgos runs the milestone's Verify-line commands himself in his own terminal. Those outputs are the evidence in the report.
@@ -80,7 +80,7 @@ A milestone starts only after the previous one is ticked by the Master.
 
 ## 1. Current milestone
 
-`MT-M3 — LaTeX worker and builder` (active).
+`MT-M4 — End-to-end generation slice` (active; starts when content task MT-C1 is done).
 
 Repo: https://github.com/GeorgiosPapadakis/math-test-generator
 
@@ -106,7 +106,7 @@ Estimates are in hours. At 5-10 hours per week, one milestone takes about 1-3 we
   Verify: importing the fixtures twice gives the same row count. Property tests (Hypothesis) prove three things: the same seed gives the same selection; every selected item is `published` and inside the chosen chapters; an empty slot raises the named error.
   Notes from the MT-M1 gate: `storage` adds the SeaweedFS S3 credentials, the three buckets and an S3 readiness check (the MT-M1 healthcheck only tests the master port). The import uses `LoadedItem.asset_files` (key → local path) from `bank/folders.py` to upload assets (MT-D28). Single-chapter selections must work on the fixtures (Κεφ. 2 alone, Κεφ. 3 alone).
 
-- [ ] **MT-M3 — LaTeX worker and builder** (12-16 h)
+- [x] **MT-M3 — LaTeX worker and builder** (12-16 h) — **verified by the Master 2027-01-02** (PR #8; report `.agents/reports/MT-M3-report.md`)
   Depends on: MT-M2. Architecture: sections 4.3, 7; ADR-0001, ADR-0005.
   Build: `latex-worker` image (minimal TeX Live, XeLaTeX, Libertinus) and its sandbox exactly as in section 7; `POST /compile` per the Renderer contract; `builder` with the exam and key templates (D1, D11); `render` client; one fixture with a figure (D10).
   Verify: the golden test on a Greek-and-math stress document passes (extracted text and page count). The security tests prove that `\write18` and reading `/etc/passwd` fail. A test proves the worker has no internet access. The figure fixture compiles.
@@ -115,6 +115,7 @@ Estimates are in hours. At 5-10 hours per week, one milestone takes about 1-3 we
   Depends on: MT-M3 and content task MT-C1. Architecture: sections 5, 6.1.
   Build: `generations` table; `archive`; the generation service (select, build, render, store); `POST /api/exams`; minimal UI: chapter picker, then the exam PDF and the key PDF.
   Verify: a CI integration test runs the full flow on the fixtures and checks the PDF text. Giorgos imports the private seed bank and generates one real exam locally; the report records the command and a screenshot.
+  Notes from the MT-M3 gate: the flow is select → build → fetch_assets → compile (MT-M3 handoff). `ExamMeta.chapters` comes from the constraints. Error mapping in the API: `RenderError` `unavailable` → HTTP 503 (retryable); `timeout` → 503; `compile_error`, `bad_request` and `limit_exceeded` → HTTP 500 with the worker log stored on the failed generation record (a build bug or bad item content, never shown raw to the teacher); `UnfillableSlotError` and `InvalidPinError` → HTTP 422 naming the slot or pin. The app runs on the host in dev and reaches the worker through the gateway (`MT_WORKER_URL`). After TB-1 closes, tag `v0.1.0`.
   **Closes TB-1.**
 
 ### TB-2 — Persistent service, deployed
@@ -130,7 +131,7 @@ Estimates are in hours. At 5-10 hours per week, one milestone takes about 1-3 we
 - [ ] **MT-M6 — Hetzner deployment, CD and backups** (12-18 h)
   Depends on: MT-G1. Architecture: sections 2, 9; ADR-0004.
   Build: Terraform (`hcloud`) for the VM, firewall and DNS; decide where the Terraform state lives (escalate the choice); production Compose with `caddy`; image build and push to GHCR; deploy workflow through a protected environment; nightly backup of Postgres and buckets to an off-site target; `docs/runbook.md` with a restore procedure.
-  Verify: a merge to `main` deploys without manual steps. The HTTPS site generates and archives an exam. The report shows one full restore into a fresh VM or local Compose. The monthly cost estimate is at or under €25.
+  Verify: a merge to `main` deploys without manual steps. The HTTPS site generates and archives an exam. The report shows one full restore into a fresh VM or local Compose. The monthly cost estimate is at or under €25. A test on the production Compose file proves it defines no `latex-gateway` and that `app` is the only other service on the `latex` network (MT-D34).
   **Closes TB-2.**
 
 ### TB-3 — Instruction parser (component A) and evals in CI (component E)
@@ -252,4 +253,5 @@ Do each task in a week when its milestone is not running, so the weekly budget h
 - 2026-12-05: **MT-M1 verified and ticked.** Evidence checked: report sections 3.1-3.7; the Master also ran the merged suite independently (117 passed) and repeated both control runs (each named test fails when its rule is broken). Decisions MT-D26 to MT-D28. Process note: PR #4 was merged before verification; the report and these files follow in a separate PR. MT-M2 is active.
 - 2026-12-13: **MT-M2 verified and ticked.** Evidence: report sections 3.2-3.7 from Giorgos's machine (195 passed, coverage 99.43%, three mutation controls fail as expected) and the green `ci` check on PR #6. The Master re-ran the 136 pure tests independently and two extra mutation controls (published filter, Θέμα Δ rule); both failed as expected. Decisions MT-D29 to MT-D32. Process note: PR #6 was again merged before the Master's verification; the report placeholders (commit, CI link) and these files follow in a separate PR. MT-M3 is active.
 - 2026-12-13: Squash-only merging and "Require linear history" turned on. **MT-D33**: MT-M3 runs as a Claude Code trial (section 0.1b, `CLAUDE.md`); keep or revert at the MT-M3 gate.
+- 2027-01-02: **MT-M3 verified and ticked.** Evidence: report sections 3.1-3.5 (Verify line run by Giorgos: golden 7, security 15, sandbox 18, figure 2; full suite 313 passed, coverage 99.56%; three mutation controls fail for the right reason and pass after revert; green cold-build CI on PR #8, TeX Live from the Utah mirror). The Master reviewed the worker, bundle, gateway and Compose code and re-ran 45 pure tests independently. Decisions MT-D34 to MT-D37. **MT-D33 kept**: Claude Code is the standard worker cycle from MT-M4 (fresh session per milestone). Open: E3 (Θέμα Α with a ορισμός) waits for Giorgos's choice.
 - 2026-11-08: Follow-up for Giorgos after MT-M1's first green CI run: add "Require status checks to pass" with the CI job to the `main rule` ruleset. **Due now** (CI has a green run).

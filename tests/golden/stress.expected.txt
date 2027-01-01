@@ -1,0 +1,26 @@
+# Expected text of stress.tex, written by hand from the source (not copied from a PDF).
+# Phrases must appear in this order on their page. The test compares NFKC-normalised
+# text without whitespace (tests/pdf_helpers.py), so 𝑥 matches x and ℝ matches R.
+# Math is written in reading order of the extracted text: x² as "x2", ½ as "1 2".
+
+== page 1
+Δοκιμή γραμματοσειρών
+Ελληνικά και μαθηματικά
+Σελίδα ελέγχου
+Ελληνικό κείμενο
+Τόνοι: ά έ ή ί ό ύ ώ και Ά Έ Ή Ί Ό Ύ Ώ.
+Διαλυτικά: ϊ ϋ ΐ ΰ Ϊ Ϋ, όπως στις λέξεις «προϋπόθεση», «Μαΐου» και «ταΐζω».
+Τελικό σίγμα: ο λόγος της ζωής μας.
+Κεφαλαία: ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ.
+Πεζά: αβγδεζηθικλμνξοπρστυφχψω.
+Τάξεις: Α΄ Λυκείου και Β΄ Γυμνασίου.
+Στίξη: άνω τελεία· ερωτηματικό; παύλα — και αποσιωπητικά…
+
+== page 2
+Μαθηματικά
+Γράμματα: α, β, γ, Δ, λ και Unicode α + β = γ.
+Σύνολα: ℕ ⊆ ℤ ⊆ ℚ ⊆ ℝ, A ∪ B, A ∩ B = ∅, x ∈ (−∞, 2].
+Σχέσεις: a ≤ b, a ≥ b, a ≠ b, p ⇒ q, p ⇔ q.
+Απόλυτη τιμή: √x2 = |x| και |x − 3| < 2.
+Κλάσματα: 1 2 + 3 4 = 5 4.
+Τύπος: Δ = β2 − 4αγ.

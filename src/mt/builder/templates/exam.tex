@@ -1,0 +1,42 @@
+% Exam template (D1, ADR-0001). Filled by mt.builder: the line "% MT:CONTENT" is replaced
+% by the header and the themes. Item bodies are inserted as LaTeX fragments inside the
+% mtitem environment, which points \graphicspath at the item's asset folder (MT-D28).
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{greek}
+\setotherlanguage{english}
+\usepackage{unicode-math}
+\setmainfont{LibertinusSerif}[
+  Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold,
+  ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic]
+\setmathfont{LibertinusMath-Regular.otf}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\pagestyle{plain}
+% Write every missing glyph to the log (the golden tests check for it).
+\tracinglostchars=2
+
+\newcommand{\mtheader}[3]{%
+  \begin{center}
+    {\Large\bfseries #1}\par\medskip
+    {\large #2}\par
+    \ifx\relax#3\relax\else{#3}\par\fi
+  \end{center}
+  \medskip}
+\newcommand{\mttheme}[1]{\section*{ΘΕΜΑ #1}}
+\newcommand{\mtlabel}[1]{\textbf{#1.}\space}
+\newcommand{\mtpoints}[1]{\par\hfill\textbf{Μονάδες #1}\par}
+\newcommand{\mttfintro}{Να χαρακτηρίσετε τις προτάσεις που ακολουθούν ως Σωστές (Σ)
+  ή Λανθασμένες (Λ).}
+\newcommand{\mtnosolution}{\textit{Δεν υπάρχει επαληθευμένη λύση.}}
+\newenvironment{mtitem}[1]{\graphicspath{{items/#1/}}}{}
+\newenvironment{mtlist}{\begin{enumerate}[leftmargin=2.5em]}{\end{enumerate}}
+
+\begin{document}
+% MT:CONTENT
+\end{document}

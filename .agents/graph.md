@@ -51,12 +51,12 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 
 ### MT-M3 — LaTeX worker and builder
 - type: milestone
-- status: active
+- status: done
 - tags: [MT-M3]
 - depends_on: MT-M2
 - produced_by: worker
 - verified_by: Master
-- notes: TB-1. Estimate 12-16 h.
+- notes: TB-1. Done 2027-01-02 (PR #8). 313 tests, coverage 99.56%, cold-build CI green. Image 478 MB. Produced MT-A11. Decisions MT-D34 to MT-D37. Time not tracked.
 
 ### MT-C1 — Real seed content
 - type: milestone
@@ -69,12 +69,12 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 
 ### MT-M4 — End-to-end generation slice
 - type: milestone
-- status: planned
+- status: active
 - tags: [MT-M4]
 - depends_on: MT-M3, MT-C1
 - produced_by: worker
 - verified_by: Master
-- notes: Closes TB-1. Estimate 8-12 h.
+- notes: Closes TB-1. Estimate 8-12 h. Starts when MT-C1 is done. Error mapping and flow: PLAN MT-M4 notes. Tag `v0.1.0` when TB-1 closes.
 
 ### MT-M5 — Single-user auth, archive and observability
 - type: milestone
@@ -573,7 +573,43 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - depends_on: MT-D25
 - produced_by: Giorgos
 - verified_by: Master
-- notes: Trial for MT-M3: the worker is a Claude Code session (VS Code extension, WSL, repo folder) that follows `CLAUDE.md` and PLAN section 0.1b. Plan mode first; permission mode `default` (Giorgos approves every edit and command); the worker runs tests and Compose itself; Giorgos re-runs the Verify-line commands, commits, pushes and opens the PR. Auto-accept modes and `/ship` are not used. Decided again at the MT-M3 gate: keep, adjust or return to MT-D25.
+- notes: **Kept on 2027-01-02** after the MT-M3 trial: the standard worker cycle from MT-M4; a fresh session per milestone; the approved plan is saved to `.agents/handoffs/<ID>-plan.md`. Original trial terms: the worker is a Claude Code session (VS Code extension, WSL, repo folder) that follows `CLAUDE.md` and PLAN section 0.1b. Plan mode first; permission mode `default` (Giorgos approves every edit and command); the worker runs tests and Compose itself; Giorgos re-runs the Verify-line commands, commits, pushes and opens the PR. Auto-accept modes and `/ship` are not used. Decided again at the MT-M3 gate: keep, adjust or return to MT-D25.
+
+### MT-D34 — Dev/CI worker gateway
+- type: decision
+- status: settled
+- tags: [MT-M4, MT-M5, MT-M6]
+- depends_on: MT-D18
+- produced_by: MT-M3 worker (E1)
+- verified_by: Master
+- notes: In dev and CI only, `latex-gateway` (nginx) on 127.0.0.1:8090 forwards exactly `POST /compile` and `GET /healthz` to the worker; everything else is 404 or 405, proven by a test. It stands in for `app` so host tests and the host-run app can reach the worker. Production has no gateway: `app` joins the `latex` network (checked in MT-M6).
+
+### MT-D35 — MT-I3 errors and wire format
+- type: decision
+- status: settled
+- tags: [MT-M4, MT-M11, MT-M15]
+- depends_on: MT-D18
+- produced_by: MT-M3 worker (E2, E4)
+- verified_by: Master
+- notes: `bad_request` (HTTP 400) added to the error kinds for malformed bundles. The wire format is published on MT-I3.
+
+### MT-D36 — Templates are package data
+- type: decision
+- status: settled
+- tags: [MT-M4, MT-M6]
+- depends_on: MT-D22
+- produced_by: Master
+- verified_by: Giorgos
+- notes: `src/mt/builder/templates/{exam,key}.tex`, loaded with `importlib.resources`, so the wheel and the production image carry them. Replaces `templates/latex/` in architecture section 12. Both templates share one preamble: a font or package change goes into both. The Θέμα Α layout lives in `TB1_LAYOUT` (one variant, no ορισμός; E3 open).
+
+### MT-D37 — `console` field in MT-I3 v1
+- type: decision
+- status: settled
+- tags: [MT-M4, MT-M11, MT-M15]
+- depends_on: MT-D35
+- produced_by: MT-M3 worker (E5)
+- verified_by: Master
+- notes: Every worker response and `RenderResult` carry `console` (the XeLaTeX console output, a string that may be empty), next to `log`. Additive; used by the glyph and font-cache checks.
 
 ---
 
@@ -676,7 +712,7 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - depends_on: MT-D18
 - produced_by: Master (design), MT-M3 (implementation)
 - verified_by: Master
-- notes: Architecture section 4.3.
+- notes: Architecture section 4.3. v1 as built (MT-M3, MT-D35, MT-D37): `POST /compile` with an uncompressed tar (`main.tex` plus assets; segments `[A-Za-z0-9_-][A-Za-z0-9._-]*`; regular files only; at most 200 members and 20 MiB). Responses are JSON: 200 `{status: ok, pdf (base64), log, console}`; 422 `compile_error` or `timeout`; 413 `limit_exceeded`; 400 `bad_request`; every error has `detail`, `log`, `console`. `GET /healthz` is 200 only after the warm-up compile passed. Client-side kind `unavailable` for connection problems.
 
 ### MT-I4 — AuthProvider
 - type: artifact
@@ -723,27 +759,36 @@ Node fields: `type`, `status`, `tags`, `depends_on`, `produced_by`, `verified_by
 - verified_by: Master
 - notes: `mt.domain.exam` (`TB1_EXAM`, `Selection`); `mt.selector`; `mt.bank` (models, Alembic `0001`, `ItemRepository`, importer); `mt.storage` (S3 over SeaweedFS); `mt import-bank`. Compose SeaweedFS with one S3 identity, `/healthz` check, `-volume.max=100`. Tests use `mt_test` and throw-away buckets. Coverage measured by path (`--cov=src/mt`).
 
+### MT-A11 — LaTeX worker, renderer and builder
+- type: artifact
+- status: accepted
+- tags: [MT-M4, MT-M6, MT-M11]
+- depends_on: MT-A10, MT-I3
+- produced_by: MT-M3
+- verified_by: Master
+- notes: `worker/` (TeX Live 2025 image, 478 MB; stdlib-only service), Compose `latex` internal network, `latex-worker`, `latex-gateway`; `mt.render` (`HttpRenderer`, `make_bundle`, `fetch_assets`); `mt.builder` (`build`, `ExamMeta`, `TB1_LAYOUT`, `escape_text`, package templates); fixture `ch2-theme2-fig-01`. CI builds the image with the GHA cache (job timeout 30 min).
+
 ---
 
 ## 4. Risks
 
 ### MT-R1 — Untrusted LaTeX escapes the sandbox
 - type: risk
-- status: open
+- status: mitigated
 - tags: [MT-M3, MT-M11, MT-M15]
 - depends_on: MT-D2
 - produced_by: Master
 - verified_by: Master
-- notes: Mitigation: architecture section 7 and its security tests.
+- notes: Mitigation in place since MT-M3: `-no-shell-escape`, paranoid `openin_any`/`openout_any`, `prlimit`, process-group kill, read-only root, tmpfs, uid 10001, no capabilities, pids/CPU/memory limits, internal network; security and sandbox tests with controls, and mutation controls. Re-check at MT-M11 (admin-typed LaTeX) and MT-M15 (LLM-written LaTeX).
 
 ### MT-R2 — Missing Greek or math glyphs
 - type: risk
-- status: open
+- status: mitigated
 - tags: [MT-M3]
 - depends_on: MT-D2
 - produced_by: Master
 - verified_by: Master
-- notes: Mitigation: golden test on a Greek-and-math stress document.
+- notes: Mitigation in place since MT-M3: `\tracinglostchars=2` in the templates, `missing_glyphs(log)`, and the golden stress test with a CJK control. Watch it when the real seed (MT-C1) brings new symbols.
 
 ### MT-R3 — Bank text leaks into git
 - type: risk

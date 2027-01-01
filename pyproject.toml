@@ -7,6 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.14",
     "boto3>=1.35",
+    "httpx>=0.28",
     "psycopg[binary]>=3.2",
     "pydantic>=2.10",
     "pyyaml>=6.0",
@@ -23,6 +24,7 @@ dev = [
     "jsonschema>=4.23",
     "mypy>=1.13",
     "pre-commit>=4.0",
+    "pypdf>=5.1",
     "pytest>=8.3",
     "pytest-cov>=6.0",
     "ruff>=0.8",
@@ -48,8 +50,8 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.mypy]
 python_version = "3.13"
-files = ["src", "tests"]
-mypy_path = "src"
+files = ["src", "tests", "worker"]
+mypy_path = "src:worker"
 strict = true
 plugins = ["pydantic.mypy"]
 
@@ -60,7 +62,9 @@ disallow_incomplete_defs = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `worker/` holds the LaTeX worker service (stdlib only); its pure parts are unit-tested here.
+pythonpath = ["worker"]
 addopts = "-ra --strict-markers"
 markers = [
-    "integration: needs the Compose services (Postgres, SeaweedFS)",
+    "integration: needs the Compose services (Postgres, SeaweedFS, LaTeX worker) and the docker CLI",
 ]

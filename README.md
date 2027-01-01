@@ -28,9 +28,19 @@ Requires [uv](https://docs.astral.sh/uv/) and Docker with Compose.
 ```bash
 uv sync                                                    # Python 3.13 and dependencies
 uv run pre-commit install                                  # ruff, mypy, license check on commit
-docker compose -f infra/compose/compose.yaml up -d --wait  # postgres and seaweedfs
+docker compose -f infra/compose/compose.yaml up -d --wait  # postgres, seaweedfs, LaTeX worker
 uv run pytest                                              # tests (use their own database)
 ```
+
+The first `up` builds the LaTeX worker image (`worker/`, minimal TeX Live 2025 with
+XeLaTeX and Libertinus; about 5 minutes). After a change under `worker/`, rebuild with
+`docker compose -f infra/compose/compose.yaml up -d --build --wait`.
+
+The worker sits on an internal Docker network with no internet access (ADR-0001). In
+development and CI, a small gateway publishes it on `127.0.0.1:8090` (`MT_WORKER_PORT`)
+and forwards only `POST /compile` and `GET /healthz`. The `mt.render` client reads
+`MT_WORKER_URL` (default `http://127.0.0.1:8090`). The integration tests also call the
+`docker` CLI to check the worker's sandbox.
 
 Load item folders into the local database:
 
