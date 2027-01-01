@@ -120,6 +120,14 @@ def test_empty_info_line() -> None:
     assert r"\mtheader{Διαγώνισμα}{Άλγεβρα Α΄ Λυκείου}{}" in built(ExamMeta()).exam_tex
 
 
+def test_no_chapters_omits_the_chapter_label() -> None:
+    # ExamMeta.chapters defaults to empty (deviation from A4): no bare "Κεφ." then.
+    result = built(ExamMeta(school="Λύκειο", date="1/2"))
+    for tex in (result.exam_tex, result.key_tex):
+        assert "{Λύκειο — 1/2}" in tex
+        assert "Κεφ." not in tex
+
+
 def test_key_shows_own_answers_and_no_solution_otherwise() -> None:
     bank = [
         make_item(1, kind="proof", answer_latex="Απόδειξη: $a=b$."),
